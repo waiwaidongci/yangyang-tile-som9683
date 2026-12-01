@@ -17,9 +17,9 @@ curl --fail http://127.0.0.1:18285/api/workflow
 
 | 用户 | 角色权限 |
 |---|---|
-| analyst | 导入观测、提交计算、浏览并下载已发布产物 |
+| analyst | 导入观测、提交计算、登记校准、签收到货单与复验、浏览并下载已发布产物 |
 | reviewer | 审核门槛、记录最终结论、读取审计、下载已发布产物 |
-| reader | 查看观测、运行摘要和已发布产物 |
+| reader | 查看观测、运行摘要、仪器校准和收货单及已发布产物 |
 
 ## 按班次交接
 
@@ -59,6 +59,17 @@ curl --fail http://127.0.0.1:18285/api/auth/login \
 | `blue_yellow` | -128–127 |
 
 调优字段为 `grid_side`。可查阅 `backend/src/domain/algorithm.py` 中的拟合、指标和导出字段。`fixture.py` 固定模拟数据随机种子，作业保存输入哈希及算法参数。演示数据用于验证代码和交接流程，门槛为该模拟团队的验收设置。
+
+## 到货抽验
+
+获批色图用于到货抽验。每批样片由同一台仪器在同一班测完，三项目色偏 `lightness`、`green_red`、`blue_yellow` 共用一组上下限。仪器当前的校准记录给出三对上下限，围成一个矩形色偏盒；色图的复核线是其 `quantization_limit`，样片色图误差超过它即超线。
+
+- 取整批在同一组色偏下的**最多超线片数**：在色偏盒内取一个共用偏移，使超线样片数最大。该值只在不超过签收限额时收货。
+- `POST /api/calibrations` 登记校准记录，返回 `calibration` 与本次更正中因此停发的 `held_receipts`。晚到的更正会重判该仪器较早校准下签收的批次。
+- 更正中重判超限的批次从更正入账起 `held` 停发；`GET /api/receipts/{id}` 回读仍保留原始超线片数与签收依据（`basis`），停发依据另存 `held`。
+- `POST /api/receipts/{id}/reverify` 用另一台已校准仪器复验；复验达标（在另一色偏盒下最多超线片数不超过原签收限额）才 `released` 再发。
+- `POST /api/receipts` 签收、`GET /api/receipts`（按 `state`、`instrument_id` 过滤）与 `GET /api/receipts/{id}` 查询回读。签收和校准共享仪器行锁，并发时按入账先后生效。
+- `GET /api/instruments` 列仪器及当前校准，`GET /api/instruments/{id}/calibrations` 按入账倒序列校准记录。
 
 ## 源码
 

@@ -52,6 +52,13 @@ def evaluate(rows, params):
         "diagnostics": {
             "grid_side": params.grid_side,
             "quantization_limit": number(limit),
+            # The standardized map, kept so an approved chart can be replayed
+            # exactly when later lots are screened against this review line.
+            "model": {
+                "mean": [number(value) for value in scaler.mean_],
+                "scale": [number(value) for value in scaler.scale_],
+                "weights": [[number(value) for value in cell] for cell in weights],
+            },
             "cells": [
                 {"map_row": int(r + 1), "map_col": int(c + 1), "reference_chip": key,
                  **dict(zip(COLOR, map(number, lab)))}

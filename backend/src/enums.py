@@ -17,3 +17,9 @@ class RunState(StrEnum):
 class Verdict(StrEnum):
     APPROVE = "approve"
     REJECT = "reject"
+
+
+class ReceiptState(StrEnum):
+    ACCEPTED = "accepted"
+    HELD = "held"
+    RELEASED = "released"

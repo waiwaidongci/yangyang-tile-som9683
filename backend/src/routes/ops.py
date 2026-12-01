@@ -30,6 +30,14 @@ def workflow():
         "observation": contract.Observation.model_json_schema(),
         "parameters": contract.Parameters.model_json_schema(),
         "handoff_rule": decision.RULE,
+        "arrival_screening": {
+            "terms": ["lightness", "green_red", "blue_yellow"],
+            "count": "max over the calibrated deviation box of chips whose color-map error "
+                     "exceeds the chart's quantization_limit",
+            "receive_rule": "sign only when the worst-case out-of-line count is within the acceptance limit",
+            "hold_rule": "a later calibration correction stops accepted lots it now puts over the line",
+            "release_rule": "a stopped lot ships again after a calibrated instrument's reverification passes",
+        },
     }
 
 
